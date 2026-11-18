@@ -1,4 +1,5 @@
 #include <iostream>
+#include "BigONotation.cpp"
 using namespace std;
 
 
@@ -69,8 +70,10 @@ int main()
 {
     // paso de parametros por ref o valor
 
-    ejemplo_de_paso_params_funciones();
-    array_y_punteros();
+    // ejemplo_de_paso_params_funciones();
+    // array_y_punteros();
+
+    cout << getFirst(numeros) << endl;
 
     return 0;
 }
