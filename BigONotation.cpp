@@ -62,3 +62,38 @@ int binarySearch(const std::vector<int>& arr, int target) {
     }
     return -1;
 }
+
+
+
+// union de 2 array
+std::vector<int> merge(const std::vector<int>& left, const std::vector<int>& right) {
+    std::vector<int> result;
+    result.reserve(left.size() + right.size());
+    int i = 0, j = 0;
+
+    while (i < left.size() && j < right.size()) {
+        if (left[i] <= right[j]) result.push_back(left[i++]);
+        else                     result.push_back(right[j++]);
+    }
+    // lo que sobra de cualquiera de los dos ya está ordenado
+    while (i < left.size())  result.push_back(left[i++]);
+    while (j < right.size()) result.push_back(right[j++]);
+
+    return result;
+}
+
+
+// for desornate array
+// O(n log n) — Linearithmic time
+std::vector<int> mergeSort(std::vector<int> arr) {
+    if (arr.size() <= 1) return arr;
+    int mid = arr.size() / 2;
+    std::vector<int> left(arr.begin(), arr.begin() + mid);
+    std::vector<int> right(arr.begin() + mid, arr.end());
+    left = mergeSort(left);
+    right = mergeSort(right);
+    return merge(left, right);
+}
+
+
+
