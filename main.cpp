@@ -1,5 +1,6 @@
 #include <iostream>
 #include "BigONotation.cpp"
+#include "Recursion.cpp"
 using namespace std;
 
 
@@ -73,7 +74,10 @@ int main()
     // ejemplo_de_paso_params_funciones();
     // array_y_punteros();
 
-    cout << getFirst(numeros) << endl;
+    // cout << getFirst(numeros) << endl;
+    // cout << findMax(numeros) << endl;
+    cout << factorial(5) << endl;
+
 
     return 0;
 }
