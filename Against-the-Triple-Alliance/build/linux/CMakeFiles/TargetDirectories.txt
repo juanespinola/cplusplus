@@ -1,0 +1,4 @@
+/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux/CMakeFiles/game.dir
+/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux/CMakeFiles/host.dir
+/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux/CMakeFiles/edit_cache.dir
+/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux/CMakeFiles/rebuild_cache.dir

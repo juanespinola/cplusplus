@@ -65,6 +65,27 @@
       "problemMatcher": ["$gcc"],
       "group": "build",
       "detail": "Compila snake/ (SDL3) con CMake + Ninja."
+    },
+    {
+      "type": "shell",
+      "label": "Against the Triple Alliance: compilar al guardar",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/.vscode/build-on-save.sh",
+        "${workspaceFolder}/Against-the-Triple-Alliance"
+      ],
+      "isBackground": true,
+      "presentation": { "reveal": "silent", "panel": "dedicated" },
+      "problemMatcher": {
+        "base": "$gcc",
+        "fileLocation": ["autoDetect", "${workspaceFolder}/Against-the-Triple-Alliance/build/linux"],
+        "background": {
+          "activeBegin": true,
+          "beginsPattern": "^\\[compilando\\]",
+          "endsPattern": "^\\[listo\\]"
+        }
+      },
+      "detail": "Hot reload: al guardar recompila libgame.so y el host la recarga; main.cpp/CMake reinician el host."
     }
   ]
 }

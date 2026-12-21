@@ -1,0 +1,22 @@
+[
+{
+  "directory": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux",
+  "command": "/usr/bin/c++ -Dgame_EXPORTS -isystem /usr/include/SDL2 -g -fPIC -fno-gnu-unique -std=gnu++17 -o CMakeFiles/game.dir/game.cpp.o -c /home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/game.cpp",
+  "file": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/game.cpp"
+},
+{
+  "directory": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux",
+  "command": "/usr/bin/c++ -Dgame_EXPORTS -isystem /usr/include/SDL2 -g -fPIC -fno-gnu-unique -std=gnu++17 -o CMakeFiles/game.dir/char_letras.cpp.o -c /home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/char_letras.cpp",
+  "file": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/char_letras.cpp"
+},
+{
+  "directory": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux",
+  "command": "/usr/bin/c++ -isystem /usr/include/SDL2 -g -std=gnu++17 -o CMakeFiles/host.dir/main.cpp.o -c /home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/main.cpp",
+  "file": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/main.cpp"
+},
+{
+  "directory": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/build/linux",
+  "command": "/usr/bin/c++ -isystem /usr/include/SDL2 -g -std=gnu++17 -o CMakeFiles/host.dir/timer.cpp.o -c /home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/timer.cpp",
+  "file": "/home/juan-espinola/Escritorio/Proyectos/cplusplus/Against-the-Triple-Alliance/timer.cpp"
+}
+]

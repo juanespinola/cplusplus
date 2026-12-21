@@ -1,0 +1,101 @@
+AGAINST THE TRIPLE ALLIANCE
+===========================
+
+IDEA (en una oracion)
+---------------------
+Juego en tiempo real donde controlas un soldado en la guerra, donde es afectado
+por todo lo que ocurre en una guerra: estres, nervios, presion, miedo, frio,
+calor, afectando la jugabilidad donde es mas dificil avanzar.
+
+Tema: sucesos ocurridos en la Guerra de la Triple Alianza.
+(PENDIENTE: decidir si la parte historica entra en la oracion.)
+
+Estilo visual:
+- Vista desde arriba (casi cenital), NO isometrico de rombos.
+- La camara sigue al jugador.
+- Zoom: se debe poder ver de cerca y de lejos.
+- Aspecto realista.
+- Referencia: ~/Imágenes/Screenshot_2026-12-16_21-45-20.png
+- Referencia de camara: similar a Project Zomboid.
+- (PENDIENTE: vista casi cenital como la captura, o diagonal/isometrica
+   como Project Zomboid?)
+- (PENDIENTE: girar la camara? se pensaba para ver detras de paredes
+   y flanquear)
+
+TECNOLOGIA
+----------
+- Version 1: C++ + SDL2 (SDL_Renderer) + SDL_image (para PNG).
+- Si no queda bien (ej: efecto borroso de la vision), pasar a OpenGL.
+  SDL se queda igual (ventana, input, loop); solo cambia el dibujo.
+- Hot reload desde el principio: el ejecutable (ventana, loop, memoria
+  con los datos del juego) carga la logica desde una biblioteca dinamica
+  (.so) que se recarga al guardar sin cerrar el juego.
+  Reglas: datos en structs simples, logica en funciones, nada de
+  virtual dentro de los datos, nada de static/globales en el .so,
+  el ejecutable es duenio de la memoria, pocas funciones de entrada fijas.
+  Si cambia la forma de un struct, hay que reiniciar.
+- Arte v1: formas simples. Mas adelante: modelos en Blender
+  renderizados a 2D. Referencias: pinturas de Candido Lopez,
+  fotografias de epoca.
+
+Vision:
+- Una pared bloquea la vision para los dos lados: si estas escondido,
+  el enemigo no te ve y vos tampoco lo ves a el.
+- Lo que el soldado no puede ver, el jugador lo ve borroso en pantalla.
+
+
+LO QUE HACE EL JUGADOR (verbos)
+-------------------------------
+- caminar
+- disparar
+- cubrirse
+- cargar el fusil
+
+
+LO QUE LE PASA AL SOLDADO (efectos)
+-----------------------------------
+- estres, nervios, presion, miedo, frio, calor
+- explosiones y lo que sucede alrededor lo afectan
+
+Miedo:
+- efecto: hace temblar la punteria
+- sube: cuando le disparan cerca
+- baja: cubriendose
+
+
+EL MUNDO
+--------
+- Suceden cosas alrededor del soldado basadas en la historia real.
+- Los eventos historicos se disparan por tiempo y por lugar.
+
+
+GANAR / PERDER (juego completo)
+-------------------------------
+- Gana: se vence la historia, se cumplen los objetivos primarios.
+- Pierde: si muere.
+- Muere dependiendo de donde le disparen.
+
+
+VERSION MINIMA
+--------------
+- Jugador: camina, dispara, se cubre
+- Enemigo: uno solo, que dispara
+- Miedo: sube cuando le disparan cerca, baja cuando se cubre,
+         hace temblar la punteria
+- Gana: si elimina al enemigo
+- Pierde: si muere (por ahora de un solo disparo)
+
+
+DOCUMENTOS DEL PROYECTO
+-----------------------
+- main.txt       -> este archivo (idea general y version minima)
+- jugabilidad    -> (por crear)
+- historia       -> (por crear)
+- efectos        -> (por crear)
+
+
+PROXIMO PASO
+------------
+Ordenar por dependencias: de todo lo de la version minima
+(caminar, disparar, cubrirse, enemigo, miedo, ganar/perder),
+que tiene que existir primero, antes que todo lo demas?

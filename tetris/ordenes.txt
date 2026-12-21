@@ -1,0 +1,5 @@
+- dibujar el grid
+- cuantos casilleros ocupan una figura y como dibujarlo?
+- redibujar la grid
+- simular que cae el objeto en los casilleros
+- si una fila tiene todo su valor, para eliminar en caso que asi sea (se dan sus puntos)
