@@ -74,11 +74,18 @@
         "${workspaceFolder}/.vscode/build-on-save.sh",
         "${workspaceFolder}/Against-the-Triple-Alliance"
       ],
+      "windows": {
+        "command": "C:\\msys64\\usr\\bin\\bash.exe",
+        "args": [
+          "${workspaceFolder}\\.vscode\\build-on-save.sh",
+          "${workspaceFolder}\\Against-the-Triple-Alliance"
+        ]
+      },
       "isBackground": true,
       "presentation": { "reveal": "silent", "panel": "dedicated" },
       "problemMatcher": {
         "base": "$gcc",
-        "fileLocation": ["autoDetect", "${workspaceFolder}/Against-the-Triple-Alliance/build/linux"],
+        "fileLocation": ["autoDetect", "${workspaceFolder}/Against-the-Triple-Alliance"],
         "background": {
           "activeBegin": true,
           "beginsPattern": "^\\[compilando\\]",

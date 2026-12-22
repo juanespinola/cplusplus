@@ -1,0 +1,4 @@
+C:/Users/JuanEspinola/Projects/c++/Against-the-Triple-Alliance/build/windows/CMakeFiles/game.dir
+C:/Users/JuanEspinola/Projects/c++/Against-the-Triple-Alliance/build/windows/CMakeFiles/host.dir
+C:/Users/JuanEspinola/Projects/c++/Against-the-Triple-Alliance/build/windows/CMakeFiles/edit_cache.dir
+C:/Users/JuanEspinola/Projects/c++/Against-the-Triple-Alliance/build/windows/CMakeFiles/rebuild_cache.dir

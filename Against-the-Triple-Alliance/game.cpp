@@ -8,6 +8,7 @@
 #include "char_letras.h"
 
 #include <string>
+#include "math.h"
 
 const float PLAYER_SPEED = 250.0f;   // pixeles por segundo
 const int   PLAYER_SIZE  = 20;
@@ -20,6 +21,12 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
         mem->playerY = SCREEN_HEIGHT / 2.0f;
         mem->initialized = true;
         mem->fear = 0.0f;
+
+        mem->enemy = {
+            { 100, 100, 20, 20},
+            { 0, 0 },
+            true
+        };
     }
 
     // Estado actual del teclado (como Input.GetKey en Unity).
@@ -65,9 +72,10 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
         if (b.rect.y + b.rect.h < 0) b.active = false;
     }
 
-    Position p = {}
-
-    if(DistanceAB())
+    if(DistanceAB( {mem->playerX, mem->playerY }, { (int)mem->enemy.rect.x, (int)mem->enemy.rect.y} ) < 10.0)
+    {
+        mem->fear += 1.0;
+    }
 
 }
 
@@ -89,14 +97,10 @@ extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
 
 
     // enemigo
-    Enemy enemy = {
-        { 50, 50, 50, 50},
-        { 0, 0 },
-        true
-    };
+    
 
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
-    SDL_RenderFillRect(renderer, &enemy.rect);
+    SDL_RenderFillRect(renderer, &mem->enemy.rect);
 
 
     // bala
@@ -109,7 +113,9 @@ extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
 
 
     SDL_Color white = {255, 255, 255, 255};
-    // drawText(renderer, "HOT RELOAD", {50, 50}, 3, 2, white);
+
+    std::string player_fear = "FEAR " + std::to_string(mem->fear);
+    drawText(renderer, player_fear.c_str(), {50, 50}, 3, 2, white);
 
     std::string fps = "FPS " + std::to_string(mem->fps);
     drawText(renderer, fps.c_str(), {50, SCREEN_HEIGHT - 50}, 2, 2, white);

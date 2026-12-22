@@ -13,7 +13,7 @@ inline float DistanceSq(Vec2 a, Vec2 b)
     // delta x, donde delta es la dif entre obj a y obj b 
     // en su coordenada x
     float dx = b.x - a.x;
-    float dy = b.y - b.y;
+    float dy = b.y - a.y;
     return dx * dx + dy * dy;
 }
 

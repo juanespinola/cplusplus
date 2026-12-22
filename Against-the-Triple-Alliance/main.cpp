@@ -4,7 +4,6 @@
 // si cambio, la suelta y carga la nueva SIN perder GameMemory.
 // =====================================================================
 #include <SDL2/SDL.h>
-#include <dlfcn.h>        // dlopen / dlsym / dlclose / dlerror
 #include <filesystem>     // last_write_time
 #include <iostream>
 #include <string>
@@ -26,7 +25,9 @@ struct GameApi
 
 void unloadGame(GameApi& api)
 {
-    if (api.handle) dlclose(api.handle);
+    // SDL_LoadObject/LoadFunction/UnloadObject: SDL usa dlopen en Linux
+    // y LoadLibrary en Windows, asi el host compila en los dos.
+    if (api.handle) SDL_UnloadObject(api.handle);
     api.handle = nullptr;
     api.update = nullptr;
     api.render = nullptr;
@@ -42,18 +43,18 @@ bool loadGame(GameApi& api, const std::string& libPath)
         return false;
     }
 
-    api.handle = dlopen(libPath.c_str(), RTLD_NOW);
+    api.handle = SDL_LoadObject(libPath.c_str());
     if (!api.handle)
     {
-        std::cout << "[host] dlopen: " << dlerror() << std::endl;
+        std::cout << "[host] SDL_LoadObject: " << SDL_GetError() << std::endl;
         return false;
     }
 
-    api.update = (GameUpdateFn)dlsym(api.handle, "game_update");
-    api.render = (GameRenderFn)dlsym(api.handle, "game_render");
+    api.update = (GameUpdateFn)SDL_LoadFunction(api.handle, "game_update");
+    api.render = (GameRenderFn)SDL_LoadFunction(api.handle, "game_render");
     if (!api.update || !api.render)
     {
-        std::cout << "[host] dlsym: " << dlerror() << std::endl;
+        std::cout << "[host] SDL_LoadFunction: " << SDL_GetError() << std::endl;
         unloadGame(api);
         return false;
     }
@@ -87,9 +88,14 @@ int main(int argc, char* argv[])
         std::cout << "Error setVSync: " << SDL_GetError() << std::endl;
     }
 
-    // La .so esta al lado del ejecutable (build/linux/).
+    // La lib esta al lado del ejecutable (build/linux/ o build/windows/).
+#ifdef _WIN32
+    const char* libName = "libgame_hot.dll";
+#else
+    const char* libName = "libgame_hot.so";
+#endif
     char* basePath = SDL_GetBasePath();
-    std::string libPath = std::string(basePath) + "libgame_hot.so";
+    std::string libPath = std::string(basePath) + libName;
     SDL_free(basePath);
 
     GameMemory memory = {};   // el estado vive ACA, en el host
