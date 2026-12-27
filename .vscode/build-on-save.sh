@@ -141,7 +141,7 @@ vigilar() {
         [ -z "$cambios" ] && continue
         # Varios archivos a la vez (ej: "guardar todo"): una sola compilacion.
         # Si alguno pide recompilar todo, gana ese.
-        todo=$(echo "$cambios" | grep -E '/(main\.cpp|game\.h|globals\.h|timer\.cpp|timer\.h|CMakeLists\.txt|CMakePresets\.json)$' | head -n 1)
+        todo=$(echo "$cambios" | grep -E '/(main\.cpp|game\.h|globals\.h|types\.h|timer\.cpp|timer\.h|CMakeLists\.txt|CMakePresets\.json)$' | head -n 1)
         echo "${todo:-$(echo "$cambios" | head -n 1)}"
     done
 }
@@ -153,7 +153,7 @@ build_todo
 
 while read -r archivo; do
     case "$archivo" in
-        */main.cpp|*/game.h|*/globals.h|*/timer.cpp|*/timer.h|*CMakeLists.txt|*CMakePresets.json) build_todo ;;
+        */main.cpp|*/game.h|*/globals.h|*/types.h|*/timer.cpp|*/timer.h|*CMakeLists.txt|*CMakePresets.json) build_todo ;;
         *.cpp|*.h) build_game ;;
     esac
 done < <(vigilar)

@@ -18,16 +18,12 @@ struct GameMemory
     bool initialized;   // false la primera vez: game_update inicializa
     bool quit;          // la .so lo pone en true para cerrar el juego
 
-    float playerX;
-    float playerY;
-    float fear;
-
-
     int fps;            // lo escribe el host, la .so lo dibuja
 
 
     Bullet bullets[5]{};
-    Enemy enemy;
+    Human player;
+    Human enemy;
 
 };
 

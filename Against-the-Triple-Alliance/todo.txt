@@ -1,0 +1,57 @@
+AGAINST THE TRIPLE ALLIANCE - notas para seguir (2026-12-27)
+============================================================
+Para la IA: leer primero CLAUDE.md (rol de TUTOR, en español, de a un paso
+por vez; no escribir codigo del juego salvo que lo pida) y despues esto.
+
+QUE ES
+  Juego de guerra 2D en tiempo real sobre la Guerra de la Triple Alianza.
+  C++17 + SDL2 + CMake. Vista desde arriba (TOP-DOWN), decidido el 2026-12-27.
+  Se evaluo isometrico y se descarto: no hace falta worldToScreen ni rombos.
+
+COMO ESTA ARMADO
+  main.cpp    host: ventana, loop y GameMemory. No se recarga.
+  game.cpp    logica (libgame.so), hot reload. game_update piensa, game_render dibuja.
+  game.h      GameMemory: bullets[5], player, enemy (los dos son Human).
+  types.h     Vec2, Bullet, Stats (health, stamina, fear), Human.
+  math.h      DistanceSq, DistanceAB, IsWithinRadius, Length, Normalize.
+  main.txt    reglas del hot reload.
+
+  Regla: "pos manda (float), rect la copia para dibujar" (sync_rect).
+  Si cambia la forma de un struct de GameMemory hay que reiniciar el host.
+  .vscode/build-on-save.sh ya lo hace al guardar game.h o types.h.
+
+YA FUNCIONA
+  - Movimiento normalizado (misma velocidad en diagonal).
+  - facing (Vec2) + linea que muestra hacia donde mira.
+  - Balas: salen hacia facing y se reciclan al salir por los 4 lados.
+  - Miedo: sube cerca del enemigo, baja lejos, limitado a 0..100.
+  - Depurar en Linux: F5 con "Triple Alianza - Debug" (falta confirmar en VS Code).
+
+PROXIMO PASO: que las balas le peguen al enemigo
+  En el for de las balas de game_update, despues de moverlas:
+    si enemigo activo Y bala cerca (IsWithinRadius, radio ~15):
+        restar vida (BULLET_DAMAGE = 25), apagar la bala
+        si vida <= 0: apagar al enemigo
+  Ademas:
+  - game_render: dibujar al enemigo solo si esta activo.
+  - Condicion del miedo: hoy mira player.isActive, tiene que ser enemy.isActive.
+  Pregunta pendiente: ¿que pasa si no se apaga la bala cuando pega?
+
+DESPUES: sprites
+  - No crear struct Entity: Human ya es la entidad.
+  - Una sola SDL_Texture* compartida por tipo de soldado, en GameMemory.
+  - Conseguir imagen top-down mirando hacia arriba, fondo transparente (Kenney.nl).
+  - PNG con SDL2_image; cargar UNA vez, no en cada frame.
+  - Dibujar con SDL_RenderCopy; girar segun facing con SDL_RenderCopyEx.
+
+MAS ADELANTE
+  - Cadencia de disparo (con espacio apretado salen las 5 balas casi juntas): alcancia.
+  - Bando como enum class (dato de Human), array de soldados.
+  - Camara: pantalla = mundo - camara.
+  - ECS: solo si aparece un dolor concreto.
+
+LIMPIEZA
+  - Bullet.facing sobra, no lo usa nadie.
+  - collision.h todavia usa Position (ya no existe); hoy nadie lo incluye.
+  - types.h usa SDL_Rect sin incluir SDL; math.h usa Vec2 sin incluir types.h.
+  - Configuracion de depuracion para Windows: host.exe y su gdb.

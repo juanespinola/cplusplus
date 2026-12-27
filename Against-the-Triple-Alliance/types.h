@@ -1,34 +1,33 @@
 #pragma once
 
-struct Position
-{
-    int x;
-    int y;
-};
 
-
-struct Delta
+struct Vec2 
 {
-    int dx;
-    int dy;
-};
-
-struct Velocity 
-{
-    float vx;
-    float vy;
+    float x;
+    float y;
 };
 
 struct Bullet 
 {
     SDL_Rect rect;
-    Velocity velocity;
-    bool active;
+    Vec2 pos;
+    Vec2 velocity;
+    bool isActive;
 };
 
-struct Enemy 
+struct Stats 
+{
+    float health;
+    float stamina;
+    float fear;
+};
+
+struct Human 
 {
     SDL_Rect rect;
-    Velocity velocity;
-    bool active;
+    Vec2 pos;
+    Stats stats;
+    Vec2 velocity;
+    bool isActive;
+    Vec2 facing;
 };

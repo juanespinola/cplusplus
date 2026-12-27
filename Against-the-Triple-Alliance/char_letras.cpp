@@ -184,7 +184,7 @@ const char** getLetraMayuscula(char c)
 };
 
 
-void drawChar(SDL_Renderer* renderer, char c, Position pos, int pixelSize, SDL_Color color)
+void drawChar(SDL_Renderer* renderer, char c, Vec2 pos, int pixelSize, SDL_Color color)
 {
     const char** letters = getLetraMayuscula(c);
     SDL_Rect letter;
@@ -210,12 +210,12 @@ void drawChar(SDL_Renderer* renderer, char c, Position pos, int pixelSize, SDL_C
     
 };
 
-void drawText(SDL_Renderer* renderer, const char* text, Position pos, int pixelSize, int spacing, SDL_Color color)
+void drawText(SDL_Renderer* renderer, const char* text, Vec2 pos, int pixelSize, int spacing, SDL_Color color)
 {
     int offsetX = 0;
     for(int i = 0; text[i] != '\0'; i++)
     {
-        Position charPos = { pos.x + offsetX, pos.y };
+        Vec2 charPos = { pos.x + offsetX, pos.y };
         drawChar(renderer, text[i], charPos, pixelSize, color);
         offsetX += (FONT_WIDTH * pixelSize) + spacing;
     }

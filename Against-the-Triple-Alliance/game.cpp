@@ -7,25 +7,71 @@
 #include "globals.h"
 #include "char_letras.h"
 
+#include <cstdio>
 #include <string>
 #include "math.h"
+#include <algorithm>
 
 const float PLAYER_SPEED = 250.0f;   // pixeles por segundo
 const int   PLAYER_SIZE  = 20;
+const int   BULLET_WIDTH  = 10;
+const int   BULLET_HEIGHT = 20;
+const float BULLET_SPEED = 500.0f;
+const float MAX_FEAR = 100.0f;
+const float FEAR_GAIN_PER_SEC = 35.0f;
+const float FEAR_DECAY_PER_SEC = 12.0f;
+
+const float LENGTH_FACING_LINE = 30.0f;
+
+static void renderFacingLine(SDL_Renderer *renderer, const Human &h)
+{
+    float m = PLAYER_SIZE / 2.0f;
+    float inicioX = h.pos.x + h.facing.x * m;
+    float inicioY = h.pos.y + h.facing.y * m;
+
+    float finX = h.pos.x + h.facing.x * (m + LENGTH_FACING_LINE);
+    float finY = h.pos.y + h.facing.y * (m + LENGTH_FACING_LINE);
+
+    
+    SDL_RenderDrawLine(
+        renderer, 
+        static_cast<int>(inicioX), 
+        static_cast<int>(inicioY), 
+        static_cast<int>(finX), 
+        static_cast<int>(finY)
+    );
+}
+
+// temporal
+static void sync_rect(Human &human)
+{
+    human.rect.x = (int)human.pos.x - PLAYER_SIZE / 2;
+    human.rect.y = (int)human.pos.y - PLAYER_SIZE / 2;
+}
+
 
 extern "C" void game_update(GameMemory* mem, float deltaTime)
 {
     if (!mem->initialized)
     {
-        mem->playerX = SCREEN_WIDTH / 2.0f;
-        mem->playerY = SCREEN_HEIGHT / 2.0f;
-        mem->initialized = true;
-        mem->fear = 0.0f;
+        mem->player = {
+            { 0, 0, 20, 20},
+            { SCREEN_WIDTH / 2.0f, SCREEN_HEIGHT / 2.0f },
+            { 100.0f, 100.0f, 0.0f },
+            { 0.0f, 0.0f },
+            true,
+            { 0, -1 }
+        };
 
+        mem->initialized = true;
+        
         mem->enemy = {
-            { 100, 100, 20, 20},
-            { 0, 0 },
-            true
+            { 0, 0, 20, 20},
+            { 100, 100 }, 
+            { 100, 100, 0 },
+            { 0.0f, 0.0f },
+            true,
+            { 0, -1 }
         };
     }
 
@@ -40,25 +86,25 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
     if (keys[SDL_SCANCODE_UP]    || keys[SDL_SCANCODE_W]) dy -= 1;
     if (keys[SDL_SCANCODE_DOWN]  || keys[SDL_SCANCODE_S]) dy += 1;
 
-    mem->playerX += dx * PLAYER_SPEED * deltaTime;
-    mem->playerY += dy * PLAYER_SPEED * deltaTime;
+    Vec2 dir = Normalize({dx, dy });
 
+    mem->player.pos.x += dir.x * PLAYER_SPEED * deltaTime;
+    mem->player.pos.y += dir.y * PLAYER_SPEED * deltaTime;
+
+    if(dx != 0 || dy != 0) mem->player.facing = dir;
+    
 
     if(keys[SDL_SCANCODE_SPACE])
     {
         for(int i = 0; i < 5; i++)
         {
-            if(!mem->bullets[i].active)
+            if(!mem->bullets[i].isActive)
             {
-                mem->bullets[i].rect = {
-                    static_cast<int>(mem->playerX) - 5,
-                    static_cast<int>(mem->playerY) - 10,
-                    10,
-                    20
-                };
-                mem->bullets[i].velocity.vx = 0.0f;
-                mem->bullets[i].velocity.vy = -500.0f;
-                mem->bullets[i].active = true;
+                mem->bullets[i].pos = mem->player.pos;
+                mem->bullets[i].rect = { 0, 0, BULLET_WIDTH, BULLET_HEIGHT };
+                mem->bullets[i].velocity.x = mem->player.facing.x * BULLET_SPEED; // facing da hacia donde mira y hacia donde debe salir
+                mem->bullets[i].velocity.y = mem->player.facing.y * BULLET_SPEED;
+                mem->bullets[i].isActive = true;
                 break; // solo una bala por pulsación en este frame
             }
         }
@@ -66,17 +112,34 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
 
     for (int i = 0; i < 5; ++i) {
         Bullet& b = mem->bullets[i];
-        if (!b.active) continue;
-        b.rect.x += static_cast<int>(b.velocity.vx * deltaTime);
-        b.rect.y += static_cast<int>(b.velocity.vy * deltaTime);
-        if (b.rect.y + b.rect.h < 0) b.active = false;
+        if (!b.isActive) continue;
+
+        // pos manda (float, no pierde decimales); rect la copia para dibujar
+        b.pos.x += b.velocity.x * deltaTime;
+        b.pos.y += b.velocity.y * deltaTime;
+        b.rect.x = static_cast<int>(b.pos.x) - BULLET_WIDTH / 2;
+        b.rect.y = static_cast<int>(b.pos.y) - BULLET_HEIGHT / 2;
+
+        bool limitScreen =
+            b.rect.y + b.rect.h < 0 ||      // arriba
+            b.rect.y > SCREEN_HEIGHT ||     // abajo
+            b.rect.x + b.rect.w < 0 ||      // izquierda
+            b.rect.x > SCREEN_WIDTH;        // derecha
+
+        if (limitScreen) b.isActive = false;
     }
 
-    if(DistanceAB( {mem->playerX, mem->playerY }, { (int)mem->enemy.rect.x, (int)mem->enemy.rect.y} ) < 10.0)
+    if(mem->player.isActive && IsWithinRadius( {mem->player.pos.x, mem->player.pos.y }, { static_cast<float>(mem->enemy.pos.x), static_cast<float>(mem->enemy.pos.y) }, 150.0 ))
     {
-        mem->fear += 1.0;
+        mem->player.stats.fear += FEAR_GAIN_PER_SEC * deltaTime;
+    } else {
+        mem->player.stats.fear -= FEAR_DECAY_PER_SEC * deltaTime;
     }
 
+    mem->player.stats.fear = std::clamp(mem->player.stats.fear, 0.0f, MAX_FEAR);
+    sync_rect(mem->player);
+    sync_rect(mem->enemy);
+    
 }
 
 extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
@@ -85,20 +148,12 @@ extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
     SDL_SetRenderDrawColor(renderer, 30, 40, 30, 255);
     SDL_RenderClear(renderer);
 
-    // soldado (por ahora un cuadrado)
-    SDL_Rect player = {
-        (int)mem->playerX - PLAYER_SIZE / 2,
-        (int)mem->playerY - PLAYER_SIZE / 2,
-        PLAYER_SIZE, 
-        PLAYER_SIZE
-    };
+    // se disenha el player
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
-    SDL_RenderFillRect(renderer, &player);
+    SDL_RenderFillRect(renderer, &mem->player.rect);
 
-
+    renderFacingLine(renderer, mem->player);
     // enemigo
-    
-
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
     SDL_RenderFillRect(renderer, &mem->enemy.rect);
 
@@ -106,7 +161,7 @@ extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
     // bala
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
     for (int i = 0; i < 5; ++i) {
-        if (mem->bullets[i].active) {
+        if (mem->bullets[i].isActive) {
             SDL_RenderFillRect(renderer, &mem->bullets[i].rect);
         }
     }
@@ -114,8 +169,9 @@ extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
 
     SDL_Color white = {255, 255, 255, 255};
 
-    std::string player_fear = "FEAR " + std::to_string(mem->fear);
-    drawText(renderer, player_fear.c_str(), {50, 50}, 3, 2, white);
+    char player_fear[32];
+    std::snprintf(player_fear, sizeof(player_fear), "FEAR %.1f", mem->player.stats.fear);
+    drawText(renderer, player_fear, {50, 50}, 3, 2, white);
 
     std::string fps = "FPS " + std::to_string(mem->fps);
     drawText(renderer, fps.c_str(), {50, SCREEN_HEIGHT - 50}, 2, 2, white);

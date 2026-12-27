@@ -2,6 +2,26 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Triple Alianza - Debug",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/Against-the-Triple-Alliance/build/linux/host",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/Against-the-Triple-Alliance",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
       "name": "g++ - Build and debug active file",
       "type": "cppdbg",
       "request": "launch",

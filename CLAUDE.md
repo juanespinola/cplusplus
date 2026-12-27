@@ -11,6 +11,9 @@
   "pintor" para el orden clear→render→present, "recepcionista" para el SceneManager).
 - Vengo de C#/Unity: compararlo con Unity me ayuda.
 
+## Proyecto ACTUAL: `Against-the-Triple-Alliance/`
+Estado, próximo paso y pendientes en `Against-the-Triple-Alliance/todo.txt` — **leerlo al empezar**.
+
 ## Proyecto `snake/` (C++17 + SDL2 + CMake) — **CERRADO** (jugable y completo, 2026-11-01)
 Arquitectura de escenas ya funcionando:
 - `scene.h` — clase base abstracta `Scene` (handleInput / update / render, `virtual` + destructor virtual).
