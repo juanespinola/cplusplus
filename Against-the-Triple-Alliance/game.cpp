@@ -16,9 +16,13 @@
 
 const float PLAYER_SPEED = 250.0f;   // pixeles por segundo
 const int   PLAYER_SIZE  = 20;
+
 const int   BULLET_WIDTH  = 10;
 const int   BULLET_HEIGHT = 20;
 const float BULLET_SPEED = 500.0f;
+
+const float ENEMY_SPEED = 100.0f;
+
 const float MAX_FEAR = 100.0f;
 const float FEAR_GAIN_PER_SEC = 35.0f;
 const float FEAR_DECAY_PER_SEC = 12.0f;
@@ -67,14 +71,19 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
 
         mem->initialized = true;
         
-        mem->enemy = {
-            { 0, 0, 20, 20},
-            { 100, 100 }, 
-            { 100, 100, 0 },
-            { 0.0f, 0.0f },
-            true,
-            { 0, -1 }
-        };
+        for(int i = 0; i < MAX_ENEMIES; i++)
+        {
+            Human &enemy = mem->enemies[i];
+            // if (!enemy.isActive) continue;
+            enemy.rect.w = 20;
+            enemy.rect.h = 20;
+            enemy.pos.x = 100.0f + i*100;
+            enemy.pos.y = 100.0f;
+            enemy.stats = { 100, 100, 0};
+            enemy.velocity = { 0.0f, 0.0f };
+            enemy.isActive = true;
+            enemy.facing = { 0, -1 };
+        }
     }
 
     // Estado actual del teclado (como Input.GetKey en Unity).
@@ -88,7 +97,7 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
     if (keys[SDL_SCANCODE_UP]    || keys[SDL_SCANCODE_W]) dy -= 1;
     if (keys[SDL_SCANCODE_DOWN]  || keys[SDL_SCANCODE_S]) dy += 1;
 
-    Vec2 dir = Normalize({dx, dy });
+    Vec2 dir = Normalize({ dx, dy });
 
     mem->player.pos.x += dir.x * PLAYER_SPEED * deltaTime;
     mem->player.pos.y += dir.y * PLAYER_SPEED * deltaTime;
@@ -115,7 +124,7 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
 
     // recorre el array de las balas y las manda en base a la ubicacion del cuadrado
     for (int i = 0; i < 5; ++i) {
-        Bullet& b = mem->bullets[i];
+        Bullet &b = mem->bullets[i];
         if (!b.isActive) continue;
 
         // pos manda (float, no pierde decimales); rect la copia para dibujar
@@ -136,25 +145,52 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
             continue;
         }
 
-        if(mem->enemy.isActive && IsWithinRadius({b.pos.x, b.pos.y }, { static_cast<float>(mem->enemy.pos.x), static_cast<float>(mem->enemy.pos.y) }, 100.0 ))
+        for(int j = 0; j < MAX_ENEMIES; j++)
         {
-            mem->enemy.isActive = false;
-            mem->enemy.stats.health -= 25.0f;
-            b.isActive = false;
-            continue;
+            Human &enemy = mem->enemies[j];
+            if(enemy.isActive && IsWithinRadius({b.pos.x, b.pos.y }, { static_cast<float>(enemy.pos.x), static_cast<float>(enemy.pos.y) }, 15.0f ))
+            {
+                enemy.isActive = false;
+                enemy.stats.health -= 25.0f;
+                b.isActive = false;
+                break;
+            }
         }
     }
 
-    if(mem->player.isActive && IsWithinRadius( {mem->player.pos.x, mem->player.pos.y }, { static_cast<float>(mem->enemy.pos.x), static_cast<float>(mem->enemy.pos.y) }, 150.0 ))
+    bool areEnemyClose = false;
+    for(int k = 0; k < MAX_ENEMIES; k++)
     {
-        mem->player.stats.fear += FEAR_GAIN_PER_SEC * deltaTime;
-    } else {
-        mem->player.stats.fear -= FEAR_DECAY_PER_SEC * deltaTime;
+        Human& enemy = mem->enemies[k];
+        if(enemy.isActive && mem->player.isActive && IsWithinRadius( {mem->player.pos.x, mem->player.pos.y }, { static_cast<float>(enemy.pos.x), static_cast<float>(enemy.pos.y) }, 150.0 ))
+        {
+            areEnemyClose = true;
+        } 
+        
+        if(enemy.isActive)
+        {
+            float toPlayerX = mem->player.pos.x - enemy.pos.x;
+            float toPlayerY = mem->player.pos.y - enemy.pos.y;
+
+            Vec2 toPlayerNormalize = Normalize({ toPlayerX, toPlayerY });
+            enemy.pos.x += toPlayerNormalize.x * ENEMY_SPEED * deltaTime;
+            enemy.pos.y += toPlayerNormalize.y * ENEMY_SPEED * deltaTime;
+            enemy.facing = toPlayerNormalize;
+        }
+        sync_rect(enemy);
+        
     }
 
+    if(areEnemyClose)
+    {
+        mem->player.stats.fear += FEAR_GAIN_PER_SEC * deltaTime;
+    } 
+    else 
+    {
+        mem->player.stats.fear -= FEAR_DECAY_PER_SEC * deltaTime;
+    }
     mem->player.stats.fear = std::clamp(mem->player.stats.fear, 0.0f, MAX_FEAR);
     sync_rect(mem->player);
-    sync_rect(mem->enemy);
     
 }
 
@@ -184,9 +220,10 @@ extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
     renderFacingLine(renderer, mem->player);
     // enemigo
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
-    if(mem->enemy.isActive)
-    {
-        SDL_RenderFillRect(renderer, &mem->enemy.rect);
+    for (int i = 0; i < MAX_ENEMIES; ++i) {
+        if (mem->enemies[i].isActive) {
+            SDL_RenderFillRect(renderer, &mem->enemies[i].rect);
+        }
     }
 
 

@@ -13,6 +13,10 @@
 //   - si cambias la FORMA de este struct, hay que reiniciar el host
 //     (el script lo hace solo al guardar este archivo)
 // =====================================================================
+
+const int MAX_ENEMIES = 10;
+
+
 struct GameMemory
 {
     bool initialized;   // false la primera vez: game_update inicializa
@@ -23,7 +27,7 @@ struct GameMemory
 
     Bullet bullets[5]{};
     Human player;
-    Human enemy;
+    Human enemies[MAX_ENEMIES]{};
 
 
     SDL_Texture* player_texture;

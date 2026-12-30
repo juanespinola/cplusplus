@@ -117,7 +117,7 @@ int main(int argc, char* argv[])
 
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
-    SDL_CreateWindowAndRenderer(SCREEN_WIDTH, SCREEN_HEIGHT, 0, &window, &renderer);
+    SDL_CreateWindowAndRenderer(SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_RESIZABLE, &window, &renderer);
     if (!renderer)
     {
         std::cout << "Error creando renderer: " << SDL_GetError() << std::endl;

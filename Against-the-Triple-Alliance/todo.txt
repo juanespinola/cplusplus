@@ -11,7 +11,7 @@ QUE ES
 COMO ESTA ARMADO
   main.cpp    host: ventana, loop y GameMemory. No se recarga.
   game.cpp    logica (libgame.so/.dll), hot reload. game_update piensa, game_render dibuja.
-  game.h      GameMemory: bullets[5], player, enemy (Human), player_texture, enemy_texture.
+  game.h      GameMemory: bullets[5], player, enemies[MAX_ENEMIES] (Human), player_texture, enemy_texture.
   types.h     Vec2, Bullet, Stats (health, stamina, fear), Human.
   math.h      DistanceSq, DistanceAB, IsWithinRadius, Length, Normalize.
   main.txt    reglas del hot reload.
@@ -34,41 +34,59 @@ HOT RELOAD / DEPURAR (Linux y Windows) - hecho el 2026-12-30
     Antes de F5, parar la tarea "compilar al guardar" (si no, hay dos juegos y host.exe bloqueado).
   - Si la tarea abre una ventana nueva en cada guardado: es una tarea vieja corriendo
     (bash lee el script al arrancar). Terminate Task y volver a lanzarla.
-  - En la otra PC (Linux): probar que compile y diga "[host] logica cargada". No se probo ahi.
-    En Linux hace falta SDL2_image instalado (paquete libsdl2-image-dev o similar).
+  - Linux: ya compila y corre (2026-12-30). Hace falta el paquete libsdl2-image-dev.
+    CMakeLists.txt busca SDL2_image por Config (Windows) y si no por pkg-config (Ubuntu 22.04).
+    FALTA probar que ese cambio siga compilando en Windows.
+  - Si guardas y no cambia nada: fijarse que la tarea este corriendo.
+    Lo que esta en if(!initialized) no se actualiza en caliente: reiniciar el juego.
 
 YA FUNCIONA
   - Movimiento normalizado (misma velocidad en diagonal).
   - facing (Vec2) + linea que muestra hacia donde mira.
   - Balas: salen hacia facing y se reciclan al salir por los 4 lados (con continue).
-  - Miedo: sube cerca del enemigo, baja lejos, limitado a 0..100.
-  - Balas vs enemigo: punto vs circulo con IsWithinRadius, recorre las 5 balas,
-    la bala se apaga al pegar (pega UNA sola vez). El enemigo no se dibuja si !isActive.
+  - Array de 10 enemigos (MAX_ENEMIES en game.h). Nacen en fila arriba y persiguen al
+    jugador: Normalize(player.pos - enemy.pos) * ENEMY_SPEED * deltaTime.
+  - Miedo: el for solo averigua si hay algun enemigo activo cerca (areEnemyClose) y
+    DESPUES del for sube o baja una sola vez. Limitado a 0..100.
+  - Balas vs enemigos: for de enemigos (j) DENTRO del for de balas (i), radio 15,
+    la bala se apaga al pegar y break. Los enemigos no se dibujan si !isActive.
   - Sprite del jugador: player_texture se carga UNA vez en game_render
     (if (!textura) { cargar; if (nullptr) printf IMG_GetError }) y se dibuja con
     SDL_RenderCopy(renderer, tex, nullptr, &mem->player.rect).
     Imagen: assets/prueba/player/soldier1_machine.png (52x43, MIRA A LA DERECHA).
 
-PROXIMO PASO: que el soldado no se vea aplastado (hoy se estira a 20x20)
-  Idea: player.rect = el CUERPO (como un Collider en Unity), NO tocarlo.
-  En game_render armar un SDL_Rect SOLO para dibujar (como el SpriteRenderer):
-    int w, h;  SDL_QueryTexture(tex, nullptr, nullptr, &w, &h);   // tamaño real
-    x, y = esquina sup-izq para que quede CENTRADO en player.pos (misma cuenta que sync_rect)
-  Pregunta pendiente para Juan: ¿como calculo x e y con w, h y pos?
+PROXIMO PASO: que los enemigos vengan desde afuera de la pantalla
+  0. (chico) sync_rect(enemy) va DESPUES de mover al enemigo, hoy esta antes.
+  1. Funcion arriba de game_update que pone a UN enemigo en un borde al azar:
+       static void spawnEnemy(Human& e)
+           rect 20x20, stats, facing, isActive = true   (lo que hoy esta en el for)
+           lado = rand() % 4
+           arriba:    x = rand() % SCREEN_WIDTH,  y = -MARGEN     (MARGEN = 30)
+           abajo:     x = ???   y = ???
+           izquierda: x = ???   y = ???
+           derecha:   x = ???   y = ???
+     Pregunta pendiente para Juan: en cada lado, ¿que coordenada queda fija y cual al azar?
+  2. En la inicializacion: srand(time(nullptr)) UNA vez (<cstdlib>, <ctime>) y el for
+     queda con una linea: spawnEnemy(mem->enemies[i]).
+  3. Reaparecer: cuando un enemigo muere, volver a llamar a spawnEnemy
+     (despues ver si conviene esperar un rato, con una alcancia).
+  4. Observar: al perseguir unos segundos se amontonan y parecen uno solo.
+     ¿Por que pasa? ¿Como hacer que se separen?
 
 DESPUES (en orden)
-  1. Fondo: tile de pasto assets/kenney_top-down-shooter/PNG/Tiles/tile_01.png (64x64),
+  1. Vida: hoy mueren al primer tiro. Restar vida (const BULLET_DAMAGE = 25) y
+     SOLO si health <= 0 apagarlo.
+  2. Que los enemigos le hagan daño al jugador al tocarlo.
+  3. Soldado aplastado (hoy se estira a 20x20). player.rect = el CUERPO (Collider), NO tocarlo.
+     En game_render armar un SDL_Rect SOLO para dibujar (como el SpriteRenderer):
+       int w, h;  SDL_QueryTexture(tex, nullptr, nullptr, &w, &h);   // tamaño real
+       x, y = esquina sup-izq para que quede CENTRADO en player.pos (misma cuenta que sync_rect)
+     Pregunta pendiente para Juan: ¿como calculo x e y con w, h y pos?
+  4. Fondo: tile de pasto assets/kenney_top-down-shooter/PNG/Tiles/tile_01.png (64x64),
      textura propia en GameMemory, dibujarlo repetido como baldosas (dos for) ANTES que todo.
-  2. Girar el soldado segun facing con SDL_RenderCopyEx.
+  5. Girar el soldado segun facing con SDL_RenderCopyEx.
      Como la imagen mira a la DERECHA: angulo = atan2(facing.y, facing.x) pasado a grados.
-  3. Textura del enemigo (enemy_texture ya esta en GameMemory).
-  4. Terminar balas vs enemigo:
-     - Hoy se apaga al primer tiro: restar vida (const BULLET_DAMAGE = 25) y
-       SOLO si health <= 0 apagarlo. Con 4 tiros tiene que desaparecer.
-     - Radio 100.0 es enorme para un enemigo de 20x20: usar ~15.
-     - Condicion del miedo: hoy mira player.isActive, tiene que ser enemy.isActive.
-     - Al morir el enemigo, el hot reload no lo revive (GameMemory sobrevive):
-       reiniciar el host o agregar tecla R que ponga initialized = false.
+  6. Textura del enemigo (enemy_texture ya esta en GameMemory).
 
 MAS ADELANTE
   - Cadencia de disparo (con espacio apretado salen las 5 balas casi juntas): alcancia.
@@ -79,11 +97,10 @@ MAS ADELANTE
   - ECS: solo si aparece un dolor concreto.
 
 LIMPIEZA
-  - Bullet.facing sobra, no lo usa nadie.
-  - collision.h todavia usa Position (ya no existe); hoy nadie lo incluye.
+  - La ventana ahora es SDL_WINDOW_RESIZABLE: si se estira, falta
+    SDL_RenderSetLogicalSize(renderer, SCREEN_WIDTH, SCREEN_HEIGHT) para que escale.
   - types.h usa SDL_Rect sin incluir SDL; math.h usa Vec2 sin incluir types.h.
   - math.h: pointVsPoint y pointInRect sin "inline" -> si dos .cpp incluyen math.h,
     error de "multiple definition" al linkear.
-  - #include <SDL2/SDL_image.h> esta en game.h (lo lee el host tambien): mejor en game.cpp.
-  - En el if de la bala: usar b.pos y mem->enemy.pos directo (ya son Vec2), sin static_cast.
+  - En el if de la bala: usar b.pos y enemy.pos directo (ya son Vec2), sin static_cast.
   - Si la carga de la textura falla, reintenta y hace printf en cada frame.

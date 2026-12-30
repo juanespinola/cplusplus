@@ -6,7 +6,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(SDL2 REQUIRED CONFIG)
-find_package(SDL2_image REQUIRED CONFIG)
+# Windows (MSYS2) trae el Config; Ubuntu 22.04 solo trae el .pc (pkg-config)
+find_package(SDL2_image CONFIG QUIET)
+if(NOT TARGET SDL2_image::SDL2_image)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SDL2_IMAGE REQUIRED IMPORTED_TARGET SDL2_image)
+    add_library(SDL2_image::SDL2_image ALIAS PkgConfig::SDL2_IMAGE)
+endif()
 
 # ---------------------------------------------------------------------
 # game: la LOGICA, como biblioteca dinamica (libgame.so). Se recarga en caliente.
