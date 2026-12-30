@@ -1,52 +1,80 @@
-AGAINST THE TRIPLE ALLIANCE - notas para seguir (2026-12-27)
+AGAINST THE TRIPLE ALLIANCE - notas para seguir (2026-12-30)
 ============================================================
 Para la IA: leer primero CLAUDE.md (rol de TUTOR, en español, de a un paso
 por vez; no escribir codigo del juego salvo que lo pida) y despues esto.
 
 QUE ES
   Juego de guerra 2D en tiempo real sobre la Guerra de la Triple Alianza.
-  C++17 + SDL2 + CMake. Vista desde arriba (TOP-DOWN), decidido el 2026-12-27.
+  C++17 + SDL2 + SDL2_image + CMake. Vista desde arriba (TOP-DOWN), decidido el 2026-12-27.
   Se evaluo isometrico y se descarto: no hace falta worldToScreen ni rombos.
 
 COMO ESTA ARMADO
   main.cpp    host: ventana, loop y GameMemory. No se recarga.
-  game.cpp    logica (libgame.so), hot reload. game_update piensa, game_render dibuja.
-  game.h      GameMemory: bullets[5], player, enemy (los dos son Human).
+  game.cpp    logica (libgame.so/.dll), hot reload. game_update piensa, game_render dibuja.
+  game.h      GameMemory: bullets[5], player, enemy (Human), player_texture, enemy_texture.
   types.h     Vec2, Bullet, Stats (health, stamina, fear), Human.
   math.h      DistanceSq, DistanceAB, IsWithinRadius, Length, Normalize.
   main.txt    reglas del hot reload.
+  assets/     imagenes. Se usan las de assets/prueba/ y el pack kenney_top-down-shooter/.
 
   Regla: "pos manda (float), rect la copia para dibujar" (sync_rect).
   Si cambia la forma de un struct de GameMemory hay que reiniciar el host.
   .vscode/build-on-save.sh ya lo hace al guardar game.h o types.h.
 
+HOT RELOAD / DEPURAR (Linux y Windows) - hecho el 2026-12-30
+  - main.cpp usa SDL_LoadObject/LoadFunction/UnloadObject (no dlfcn.h): anda en los dos.
+    Nombre: #ifdef _WIN32 -> libgame_hot.dll, si no -> libgame_hot.so.
+  - "Fotocopia": el host NO carga libgame_hot directo, carga una copia libgame_loaded_N
+    (asi gdb/Windows bloquean la copia y no el original). removeOldCopies limpia al arrancar.
+  - Tarea "Against the Triple Alliance: compilar al guardar": en Windows usa el bash de MSYS2
+    y vigila con polling (no hay inotifywait). Cerrar la ventana del juego termina la tarea;
+    un crash no (arreglas, guardas y se reabre).
+  - F5 "Triple Alianza - Debug": compila y depura (sin hot reload).
+    F5 "Triple Alianza - Debug + hot reload": depura Y recompila al guardar (tarea --sin-host).
+    Antes de F5, parar la tarea "compilar al guardar" (si no, hay dos juegos y host.exe bloqueado).
+  - Si la tarea abre una ventana nueva en cada guardado: es una tarea vieja corriendo
+    (bash lee el script al arrancar). Terminate Task y volver a lanzarla.
+  - En la otra PC (Linux): probar que compile y diga "[host] logica cargada". No se probo ahi.
+    En Linux hace falta SDL2_image instalado (paquete libsdl2-image-dev o similar).
+
 YA FUNCIONA
   - Movimiento normalizado (misma velocidad en diagonal).
   - facing (Vec2) + linea que muestra hacia donde mira.
-  - Balas: salen hacia facing y se reciclan al salir por los 4 lados.
+  - Balas: salen hacia facing y se reciclan al salir por los 4 lados (con continue).
   - Miedo: sube cerca del enemigo, baja lejos, limitado a 0..100.
-  - Depurar en Linux: F5 con "Triple Alianza - Debug" (falta confirmar en VS Code).
+  - Balas vs enemigo: punto vs circulo con IsWithinRadius, recorre las 5 balas,
+    la bala se apaga al pegar (pega UNA sola vez). El enemigo no se dibuja si !isActive.
+  - Sprite del jugador: player_texture se carga UNA vez en game_render
+    (if (!textura) { cargar; if (nullptr) printf IMG_GetError }) y se dibuja con
+    SDL_RenderCopy(renderer, tex, nullptr, &mem->player.rect).
+    Imagen: assets/prueba/player/soldier1_machine.png (52x43, MIRA A LA DERECHA).
 
-PROXIMO PASO: que las balas le peguen al enemigo
-  En el for de las balas de game_update, despues de moverlas:
-    si enemigo activo Y bala cerca (IsWithinRadius, radio ~15):
-        restar vida (BULLET_DAMAGE = 25), apagar la bala
-        si vida <= 0: apagar al enemigo
-  Ademas:
-  - game_render: dibujar al enemigo solo si esta activo.
-  - Condicion del miedo: hoy mira player.isActive, tiene que ser enemy.isActive.
-  Pregunta pendiente: ¿que pasa si no se apaga la bala cuando pega?
+PROXIMO PASO: que el soldado no se vea aplastado (hoy se estira a 20x20)
+  Idea: player.rect = el CUERPO (como un Collider en Unity), NO tocarlo.
+  En game_render armar un SDL_Rect SOLO para dibujar (como el SpriteRenderer):
+    int w, h;  SDL_QueryTexture(tex, nullptr, nullptr, &w, &h);   // tamaño real
+    x, y = esquina sup-izq para que quede CENTRADO en player.pos (misma cuenta que sync_rect)
+  Pregunta pendiente para Juan: ¿como calculo x e y con w, h y pos?
 
-DESPUES: sprites
-  - No crear struct Entity: Human ya es la entidad.
-  - Una sola SDL_Texture* compartida por tipo de soldado, en GameMemory.
-  - Conseguir imagen top-down mirando hacia arriba, fondo transparente (Kenney.nl).
-  - PNG con SDL2_image; cargar UNA vez, no en cada frame.
-  - Dibujar con SDL_RenderCopy; girar segun facing con SDL_RenderCopyEx.
+DESPUES (en orden)
+  1. Fondo: tile de pasto assets/kenney_top-down-shooter/PNG/Tiles/tile_01.png (64x64),
+     textura propia en GameMemory, dibujarlo repetido como baldosas (dos for) ANTES que todo.
+  2. Girar el soldado segun facing con SDL_RenderCopyEx.
+     Como la imagen mira a la DERECHA: angulo = atan2(facing.y, facing.x) pasado a grados.
+  3. Textura del enemigo (enemy_texture ya esta en GameMemory).
+  4. Terminar balas vs enemigo:
+     - Hoy se apaga al primer tiro: restar vida (const BULLET_DAMAGE = 25) y
+       SOLO si health <= 0 apagarlo. Con 4 tiros tiene que desaparecer.
+     - Radio 100.0 es enorme para un enemigo de 20x20: usar ~15.
+     - Condicion del miedo: hoy mira player.isActive, tiene que ser enemy.isActive.
+     - Al morir el enemigo, el hot reload no lo revive (GameMemory sobrevive):
+       reiniciar el host o agregar tecla R que ponga initialized = false.
 
 MAS ADELANTE
   - Cadencia de disparo (con espacio apretado salen las 5 balas casi juntas): alcancia.
-  - Bando como enum class (dato de Human), array de soldados.
+  - Bando como enum class (dato de Human), array de soldados. La textura NO va en Human:
+    una por tipo en GameMemory, render elige segun el tipo.
+  - Destruir texturas al salir (SDL_DestroyTexture).
   - Camara: pantalla = mundo - camara.
   - ECS: solo si aparece un dolor concreto.
 
@@ -54,4 +82,8 @@ LIMPIEZA
   - Bullet.facing sobra, no lo usa nadie.
   - collision.h todavia usa Position (ya no existe); hoy nadie lo incluye.
   - types.h usa SDL_Rect sin incluir SDL; math.h usa Vec2 sin incluir types.h.
-  - Configuracion de depuracion para Windows: host.exe y su gdb.
+  - math.h: pointVsPoint y pointInRect sin "inline" -> si dos .cpp incluyen math.h,
+    error de "multiple definition" al linkear.
+  - #include <SDL2/SDL_image.h> esta en game.h (lo lee el host tambien): mejor en game.cpp.
+  - En el if de la bala: usar b.pos y mem->enemy.pos directo (ya son Vec2), sin static_cast.
+  - Si la carga de la textura falla, reintenta y hace printf en cada frame.

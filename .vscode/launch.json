@@ -2,6 +2,35 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Triple Alianza - Debug + hot reload",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/Against-the-Triple-Alliance/build/linux/host",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/Against-the-Triple-Alliance",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Triple Alianza: hot reload (sin host)",
+      "postDebugTask": "Triple Alianza: terminar hot reload",
+      "windows": {
+        "program": "${workspaceFolder}\\Against-the-Triple-Alliance\\build\\windows\\host.exe",
+        "miDebuggerPath": "C:\\msys64\\ucrt64\\bin\\gdb.exe",
+        "environment": [
+          { "name": "PATH", "value": "C:\\msys64\\ucrt64\\bin;${env:PATH}" }
+        ]
+      }
+    },
+    {
       "name": "Triple Alianza - Debug",
       "type": "cppdbg",
       "request": "launch",
@@ -19,7 +48,20 @@
           "text": "-enable-pretty-printing",
           "ignoreFailures": true
         }
-      ]
+      ],
+      "windows": {
+        "program": "${workspaceFolder}\\Against-the-Triple-Alliance\\build\\windows\\host.exe",
+        "miDebuggerPath": "C:\\msys64\\ucrt64\\bin\\gdb.exe",
+        "environment": [
+          { "name": "PATH", "value": "C:\\msys64\\ucrt64\\bin;${env:PATH}" }
+        ],
+        "preLaunchTask": "CMake: build Triple Alianza (windows)"
+      },
+      "linux": {
+        "program": "${workspaceFolder}/Against-the-Triple-Alliance/build/linux/host",
+        "miDebuggerPath": "/usr/bin/gdb",
+        "preLaunchTask": "CMake: build Triple Alianza (linux)"
+      }
     },
     {
       "name": "g++ - Build and debug active file",

@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(SDL2 REQUIRED CONFIG)
+find_package(SDL2_image REQUIRED CONFIG)
 
 # ---------------------------------------------------------------------
 # game: la LOGICA, como biblioteca dinamica (libgame.so). Se recarga en caliente.
@@ -14,7 +15,7 @@ add_library(game SHARED
     game.cpp
     char_letras.cpp
 )
-target_link_libraries(game PRIVATE SDL2::SDL2)
+target_link_libraries(game PRIVATE SDL2::SDL2 SDL2_image::SDL2_image)
 # Sin esto g++ puede marcar la .so como "no descargable" y dlclose
 # no hace nada: seguirias viendo el codigo viejo sin ningun error.
 target_compile_options(game PRIVATE -fno-gnu-unique)

@@ -7,11 +7,16 @@
 #   - main.cpp / game.h / globals.h / timer.* / CMake -> recompila todo y REINICIA el host
 #     (son cosas que usa el host, o la forma de GameMemory).
 #   - cualquier otro .cpp / .h -> recompila solo "game" y publica libgame_hot.(so|dll);
-#     el host nota que cambio y la recarga sin cerrarse.
+#     el host nota que cambio, saca una copia (libgame_loaded_N) y carga esa,
+#     sin cerrarse.
 #
 # Funciona en Linux y en Windows (bash de MSYS2, toolchain UCRT64).
 #
-# Uso: build-on-save.sh <carpeta-del-proyecto>
+# Si cerras la ventana del juego, la tarea termina. Si el juego se cae (crash),
+# la tarea sigue: arreglas, guardas, y se vuelve a abrir.
+#
+# Uso: build-on-save.sh <carpeta-del-proyecto> [--sin-host]
+#   --sin-host : compila y vigila, pero NO abre el juego (lo abre el depurador, F5).
 
 # --- Plataforma -------------------------------------------------------
 # $OSTYPE es una variable de bash (no necesita ningun programa en el PATH).
@@ -34,6 +39,9 @@ else
     EXT="so"
 fi
 
+SIN_HOST=0
+[ "$2" = "--sin-host" ] && SIN_HOST=1
+
 cd "$1" || exit 1
 PROYECTO="$(pwd)"
 BUILD="build/$PRESET"
@@ -55,6 +63,7 @@ host_corriendo() {
 }
 
 abrir_host() {
+    [ "$SIN_HOST" = 1 ] && return   # el host lo abre el depurador
     if [ ! -f "$HOST" ]; then
         echo "[aviso] no encontre $HOST (¿el target se llama 'host'?)"
         return
@@ -68,22 +77,22 @@ abrir_host() {
 
 # Copia la lib recien compilada y la "publica" con mv, que es atomico:
 # el host nunca ve un archivo a medio escribir.
+# El host no carga libgame_hot directamente (carga una copia), asi que nadie
+# la deja bloqueada. Solo puede coincidir justo con el instante en que el
+# host la esta copiando: por eso se reintenta unas veces.
 publicar_lib() {
     if [ ! -f "$LIB" ]; then
         echo "[aviso] no encontre $LIB (¿el target se llama 'game'?)"
         return 1
     fi
     cp "$LIB" "$LIB_HOT.tmp" || return 1
-
-    if [ "$WINDOWS" = 1 ]; then
-        # Windows BLOQUEA una DLL cargada: no se puede borrar ni pisar,
-        # pero SI renombrar. Movemos la vieja a un costado y ponemos la nueva.
-        rm -f "$BUILD"/libgame_old_*."$EXT" 2>/dev/null   # las que ya se soltaron
-        if [ -f "$LIB_HOT" ]; then
-            mv -f "$LIB_HOT" "$BUILD/libgame_old_$(date +%s%N).$EXT" || return 1
-        fi
-    fi
-    mv -f "$LIB_HOT.tmp" "$LIB_HOT"
+    for intento in 1 2 3 4 5; do
+        mv -f "$LIB_HOT.tmp" "$LIB_HOT" 2>/dev/null && return 0
+        sleep 0.2
+    done
+    echo "[aviso] no pude reemplazar $LIB_HOT (¿algo la tiene abierta?)"
+    rm -f "$LIB_HOT.tmp"
+    return 1
 }
 
 configurar_si_hace_falta() {
@@ -93,6 +102,13 @@ configurar_si_hace_falta() {
 }
 
 build_todo() {
+    # Con el depurador, el host.exe esta abierto por gdb: no se puede
+    # reescribir ni reiniciar desde aca. Se recompila solo la logica.
+    if [ "$SIN_HOST" = 1 ] && [ "$PRIMERA_VEZ" = 0 ]; then
+        echo "[aviso] cambiaste algo del host: reinicia la depuracion (Ctrl+Shift+F5)"
+        build_game
+        return
+    fi
     echo "[compilando] todo $(date +%H:%M:%S)"
     configurar_si_hace_falta
     # Cerrar el host ANTES de compilar: en Windows un .exe abierto
@@ -129,7 +145,9 @@ vigilar() {
         return
     fi
 
-    local marca="$BUILD/.marca_vigilar"
+    # $$ = numero de este proceso: si hay dos copias del script, no se pisan la marca.
+    local marca="$BUILD/.marca_vigilar_$$"
+    trap 'rm -f "$marca" "$marca.nueva"' EXIT
     mkdir -p "$BUILD"
     touch "$marca"
     while sleep 0.5; do
@@ -149,11 +167,39 @@ vigilar() {
 trap cerrar_host EXIT
 trap "exit" INT TERM   # si matan la tarea, salir (y EXIT cierra el host)
 
-build_todo
+# Si el host termino SOLO (no lo cerramos nosotros):
+#   - salio con 0 (cerraste la ventana) -> terminar la tarea
+#   - salio con otro codigo (crash)     -> avisar y seguir vigilando
+revisar_host() {
+    if [ -n "$PID_HOST" ] && ! kill -0 "$PID_HOST" 2>/dev/null; then
+        wait "$PID_HOST"
+        local codigo=$?
+        PID_HOST=""
+        if [ "$codigo" = 0 ]; then
+            echo "[host cerrado] fin de la tarea"
+            exit 0
+        fi
+        echo "[aviso] el host termino con error ($codigo). Arregla y guarda: se vuelve a abrir."
+    fi
+}
 
-while read -r archivo; do
-    case "$archivo" in
-        */main.cpp|*/game.h|*/globals.h|*/types.h|*/timer.cpp|*/timer.h|*CMakeLists.txt|*CMakePresets.json) build_todo ;;
-        *.cpp|*.h) build_game ;;
-    esac
+# Restos del truco viejo (renombrar la DLL a un costado): ya no se usan.
+rm -f "$BUILD"/libgame_old_*."$EXT" "$BUILD"/.marca_vigilar "$BUILD"/.marca_vigilar.nueva 2>/dev/null
+
+PRIMERA_VEZ=1
+build_todo
+PRIMERA_VEZ=0
+
+while true; do
+    # read -t 1: espera un cambio como mucho 1 segundo; si no llega ninguno,
+    # aprovecha para fijarse si cerraste la ventana.
+    if read -r -t 1 archivo; then
+        case "$archivo" in
+            */main.cpp|*/game.h|*/globals.h|*/types.h|*/timer.cpp|*/timer.h|*CMakeLists.txt|*CMakePresets.json) build_todo ;;
+            *.cpp|*.h) build_game ;;
+        esac
+    elif [ $? -le 128 ]; then
+        break   # se corto el vigilante (no fue timeout)
+    fi
+    revisar_host
 done < <(vigilar)

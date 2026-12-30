@@ -38,3 +38,23 @@ inline Vec2 Normalize(Vec2 v) {
     float invLen = 1.0f / std::sqrt(lenSq);
     return {v.x * invLen, v.y * invLen};
 }
+
+
+// collision punto a punto
+
+bool pointVsPoint(Vec2 a, Vec2 b)
+{
+    return a.x == b.x && a.y == b.y;
+}
+
+bool pointInRect(Vec2 point, SDL_Rect rect)
+{
+    // responde a la pregunta | esta adentro? | si fuera esta afuera? debe ser con ||
+    return point.x >= rect.x &&             // pared left
+            point.x < rect.x + rect.w &&    // pared right
+            point.y >= rect.y &&            // pared up
+            point.y < rect.y + rect.h ;     // pared down
+}
+
+// bool rectVsRect() // aabb  
+// bool circleVsCircle();

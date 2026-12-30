@@ -1,7 +1,11 @@
 // =====================================================================
 // HOST (el "escenario"): ventana, loop y memoria del juego.
-// Nunca se recarga. Cada frame se fija si libgame_hot.so cambio;
+// Nunca se recarga. Cada frame se fija si libgame_hot.(so|dll) cambio;
 // si cambio, la suelta y carga la nueva SIN perder GameMemory.
+//
+// "Fotocopia": nunca cargamos libgame_hot directamente, sino una COPIA con
+// nombre unico (libgame_loaded_N). Asi el original queda libre para que el
+// script lo reemplace, aunque Windows o el depurador (gdb) bloqueen la copia.
 // =====================================================================
 #include <SDL2/SDL.h>
 #include <filesystem>     // last_write_time
@@ -21,6 +25,8 @@ struct GameApi
     GameUpdateFn update = nullptr;
     GameRenderFn render = nullptr;
     fs::file_time_type loadedTime;
+    int version = 0;          // para que cada copia tenga nombre distinto
+    fs::path loadedCopy;      // la copia que esta cargada ahora
 };
 
 void unloadGame(GameApi& api)
@@ -31,6 +37,29 @@ void unloadGame(GameApi& api)
     api.handle = nullptr;
     api.update = nullptr;
     api.render = nullptr;
+
+    // Ya soltada, la copia se puede borrar. Si el depurador todavia la
+    // tiene abierta, falla sin drama: se borra al arrancar la proxima vez.
+    if (!api.loadedCopy.empty())
+    {
+        std::error_code ec;
+        fs::remove(api.loadedCopy, ec);
+        api.loadedCopy.clear();
+    }
+}
+
+// Borra copias que quedaron de sesiones anteriores.
+void removeOldCopies(const fs::path& dir)
+{
+    std::error_code ec;
+    for (const fs::directory_entry& entry : fs::directory_iterator(dir, ec))
+    {
+        if (entry.path().filename().string().rfind("libgame_loaded_", 0) == 0)
+        {
+            std::error_code ignored;
+            fs::remove(entry.path(), ignored);
+        }
+    }
 }
 
 bool loadGame(GameApi& api, const std::string& libPath)
@@ -43,7 +72,19 @@ bool loadGame(GameApi& api, const std::string& libPath)
         return false;
     }
 
-    api.handle = SDL_LoadObject(libPath.c_str());
+    // Fotocopia: libgame_hot.dll -> libgame_loaded_<N>.dll (al lado)
+    fs::path original(libPath);
+    fs::path copy = original.parent_path() /
+        ("libgame_loaded_" + std::to_string(api.version++) + original.extension().string());
+    fs::copy_file(original, copy, fs::copy_options::overwrite_existing, ec);
+    if (ec)
+    {
+        std::cout << "[host] no pude copiar la lib: " << ec.message() << std::endl;
+        return false;
+    }
+    api.loadedCopy = copy;
+
+    api.handle = SDL_LoadObject(copy.string().c_str());
     if (!api.handle)
     {
         std::cout << "[host] SDL_LoadObject: " << SDL_GetError() << std::endl;
@@ -100,6 +141,7 @@ int main(int argc, char* argv[])
 
     GameMemory memory = {};   // el estado vive ACA, en el host
     GameApi game;
+    removeOldCopies(fs::path(libPath).parent_path());
     loadGame(game, libPath);
 
     Timer timer;

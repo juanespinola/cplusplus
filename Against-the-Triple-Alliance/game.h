@@ -25,6 +25,10 @@ struct GameMemory
     Human player;
     Human enemy;
 
+
+    SDL_Texture* player_texture;
+    SDL_Texture* enemy_texture;
+
 };
 
 

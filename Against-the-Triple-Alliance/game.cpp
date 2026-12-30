@@ -12,6 +12,8 @@
 #include "math.h"
 #include <algorithm>
 
+#include <SDL2/SDL_image.h>
+
 const float PLAYER_SPEED = 250.0f;   // pixeles por segundo
 const int   PLAYER_SIZE  = 20;
 const int   BULLET_WIDTH  = 10;
@@ -96,6 +98,7 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
 
     if(keys[SDL_SCANCODE_SPACE])
     {
+        // se generan las balas
         for(int i = 0; i < 5; i++)
         {
             if(!mem->bullets[i].isActive)
@@ -110,6 +113,7 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
         }
     }
 
+    // recorre el array de las balas y las manda en base a la ubicacion del cuadrado
     for (int i = 0; i < 5; ++i) {
         Bullet& b = mem->bullets[i];
         if (!b.isActive) continue;
@@ -126,7 +130,19 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
             b.rect.x + b.rect.w < 0 ||      // izquierda
             b.rect.x > SCREEN_WIDTH;        // derecha
 
-        if (limitScreen) b.isActive = false;
+        if (limitScreen) 
+        {
+            b.isActive = false;
+            continue;
+        }
+
+        if(mem->enemy.isActive && IsWithinRadius({b.pos.x, b.pos.y }, { static_cast<float>(mem->enemy.pos.x), static_cast<float>(mem->enemy.pos.y) }, 100.0 ))
+        {
+            mem->enemy.isActive = false;
+            mem->enemy.stats.health -= 25.0f;
+            b.isActive = false;
+            continue;
+        }
     }
 
     if(mem->player.isActive && IsWithinRadius( {mem->player.pos.x, mem->player.pos.y }, { static_cast<float>(mem->enemy.pos.x), static_cast<float>(mem->enemy.pos.y) }, 150.0 ))
@@ -144,18 +160,34 @@ extern "C" void game_update(GameMemory* mem, float deltaTime)
 
 extern "C" void game_render(GameMemory* mem, SDL_Renderer* renderer)
 {
+    if(!mem->player_texture)
+    {
+        mem->player_texture = IMG_LoadTexture(renderer, "assets/prueba/player/soldier1_machine.png");
+        if(mem->player_texture == nullptr)
+        {
+            std::printf("[game] no pude cargar: %s\n", IMG_GetError());
+        }
+    }
+    
+
     // fondo
     SDL_SetRenderDrawColor(renderer, 30, 40, 30, 255);
     SDL_RenderClear(renderer);
 
     // se disenha el player
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
-    SDL_RenderFillRect(renderer, &mem->player.rect);
+    // SDL_RenderFillRect(renderer, &mem->player.rect);
+    SDL_RenderCopy(renderer, mem->player_texture, nullptr, &mem->player.rect);
+  
 
+    //crea la linea que indica su direccion
     renderFacingLine(renderer, mem->player);
     // enemigo
     SDL_SetRenderDrawColor(renderer, 200, 180, 120, 255);
-    SDL_RenderFillRect(renderer, &mem->enemy.rect);
+    if(mem->enemy.isActive)
+    {
+        SDL_RenderFillRect(renderer, &mem->enemy.rect);
+    }
 
 
     // bala

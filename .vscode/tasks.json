@@ -67,6 +67,32 @@
       "detail": "Compila snake/ (SDL3) con CMake + Ninja."
     },
     {
+      "type": "process",
+      "label": "CMake: build Triple Alianza (windows)",
+      "command": "C:\\msys64\\usr\\bin\\bash.exe",
+      "args": [
+        "-c",
+        "export PATH=/ucrt64/bin:/usr/bin:$PATH; cmake --build --preset windows && cp -f build/windows/libgame.dll build/windows/libgame_hot.dll"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/Against-the-Triple-Alliance"
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "Compila host.exe + libgame.dll y publica libgame_hot.dll (para depurar)."
+    },
+    {
+      "type": "shell",
+      "label": "CMake: build Triple Alianza (linux)",
+      "command": "cmake --build --preset linux && cp build/linux/libgame.so build/linux/libgame_hot.so",
+      "options": {
+        "cwd": "${workspaceFolder}/Against-the-Triple-Alliance"
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "Compila host + libgame.so y publica libgame_hot.so (para depurar)."
+    },
+    {
       "type": "shell",
       "label": "Against the Triple Alliance: compilar al guardar",
       "command": "bash",
@@ -93,6 +119,52 @@
         }
       },
       "detail": "Hot reload: al guardar recompila libgame.so y el host la recarga; main.cpp/CMake reinician el host."
+    },
+    {
+      "type": "shell",
+      "label": "Triple Alianza: hot reload (sin host)",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/.vscode/build-on-save.sh",
+        "${workspaceFolder}/Against-the-Triple-Alliance",
+        "--sin-host"
+      ],
+      "windows": {
+        "command": "C:\\msys64\\usr\\bin\\bash.exe",
+        "args": [
+          "${workspaceFolder}\\.vscode\\build-on-save.sh",
+          "${workspaceFolder}\\Against-the-Triple-Alliance",
+          "--sin-host"
+        ]
+      },
+      "isBackground": true,
+      "presentation": { "reveal": "silent", "panel": "dedicated" },
+      "problemMatcher": {
+        "base": "$gcc",
+        "fileLocation": ["autoDetect", "${workspaceFolder}/Against-the-Triple-Alliance"],
+        "background": {
+          "activeBegin": true,
+          "beginsPattern": "^\\[compilando\\]",
+          "endsPattern": "^\\[listo\\]"
+        }
+      },
+      "detail": "Como 'compilar al guardar' pero sin abrir el juego: lo abre el depurador (F5)."
+    },
+    {
+      "type": "shell",
+      "label": "Triple Alianza: terminar hot reload",
+      "command": "echo ${input:terminarHotReload}",
+      "presentation": { "reveal": "never" },
+      "problemMatcher": [],
+      "detail": "La usa el depurador al terminar para cerrar la tarea de hot reload."
+    }
+  ],
+  "inputs": [
+    {
+      "id": "terminarHotReload",
+      "type": "command",
+      "command": "workbench.action.tasks.terminate",
+      "args": "Triple Alianza: hot reload (sin host)"
     }
   ]
 }
